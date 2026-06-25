@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Plant Store Dashboard</title>
+</head>
+<body>
+
+    <h1>Plant Store Dashboard</h1>
+
+    <button onclick="loadProducts()">
+        View Products
+    </button>
+
+    <button onclick="viewCart()">
+        View Cart
+    </button>
+
+    <button onclick="viewProfile()">
+        Profile
+    </button>
+
+    <button onclick="logout()">
+        Logout
+    </button>
+
+    <hr>
+
+    <div id="content"></div>
+
+<script>
+
+const token = localStorage.getItem("token");
+
+async function loadProducts() {
+
+    try {
+
+        const response = await fetch("/products/");
+
+        const products = await response.json();
+
+        console.log("Products:", products);
+
+        let html = "<h2>Available Plants</h2>";
+
+        products.forEach(product => {
+
+            html += `
+            <div style="border:1px solid black;padding:10px;margin:10px;">
+                <h3>${product.name}</h3>
+
+                <p>
+                    <b>Category:</b>
+                    ${product.category}
+                </p>
+
+                <p>
+                    ${product.description}
+                </p>
+
+                <p>
+                    <b>Price:</b> ₹${product.price}
+                </p>
+
+                <p>
+                    <b>Stock:</b> ${product.stock}
+                </p>
+
+                <button onclick="addToCart(${product.id})">
+                    Add To Cart
+                </button>
+            </div>
+            `;
+        });
+
+        document.getElementById("content").innerHTML = html;
+
+    } catch(error) {
+
+        console.error(error);
+
+        document.getElementById("content").innerHTML =
+            "<h3>Unable to load products</h3>";
+    }
+}
+
+async function addToCart(id) {
+
+    const response = await fetch("/cart/add", {
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+        },
+
+        body: JSON.stringify({
+            product_id: id
+        })
+    });
+
+    const data = await response.json();
+
+    alert(data.message);
+}
+
+async function viewCart() {
+
+    const response = await fetch("/cart/view", {
+        headers: {
+            "Authorization": "Bearer " + token
+        }
+    });
+
+    const data = await response.json();
+
+    let html = "<h2>My Cart</h2>";
+
+    data.items.forEach(item => {
+
+        html += `
+        <div style="margin-bottom:10px;">
+
+            ${item.product}
+
+            - ₹${item.price}
+
+            <button onclick="removeCart(${item.cart_id})">
+                Remove
+            </button>
+
+        </div>
+        `;
+    });
+
+    html += `
+        <hr>
+        <h3>Total : ₹${data.total}</h3>
+    `;
+
+    document.getElementById("content").innerHTML = html;
+}
+
+async function removeCart(id) {
+
+    await fetch("/cart/remove/" + id, {
+        method: "DELETE",
+        headers: {
+            "Authorization": "Bearer " + token
+        }
+    });
+
+    viewCart();
+}
+
+async function viewProfile() {
+
+    const response = await fetch("/user/profile", {
+        headers: {
+            "Authorization": "Bearer " + token
+        }
+    });
+
+    const data = await response.json();
+
+    document.getElementById("content").innerHTML = `
+        <h2>Profile</h2>
+
+        <p><b>Username:</b> ${data.username}</p>
+
+        <p><b>Email:</b> ${data.email}</p>
+
+        <p><b>Role:</b> ${data.role}</p>
+
+        <hr>
+
+        <input
+            type="password"
+            id="newPassword"
+            placeholder="New Password">
+
+        <button onclick="changePassword()">
+            Update Password
+        </button>
+    `;
+}
+
+async function changePassword() {
+
+    const password =
+        document.getElementById("newPassword").value;
+
+    const response = await fetch(
+        "/user/change-password",
+        {
+            method: "PUT",
+
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+
+            body: JSON.stringify({
+                password: password
+            })
+        }
+    );
+
+    const data = await response.json();
+
+    alert(data.message);
+}
+
+function logout() {
+
+    localStorage.clear();
+
+    window.location.href = "/";
+}
+
+loadProducts();
+
+</script>
+
+</body>
+</html>
